@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="きもちナビ">
+<meta name="theme-color" content="#e8f4f8">
+<title>きもちナビ</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
+background:#edf5f8;
+color:#34485a;
+text-align:center;
+}
+main{max-width:950px;margin:auto;padding:24px}
+header{font-size:18px;font-weight:bold;color:#527c92;margin-bottom:24px}
+h1{font-size:clamp(24px,4vw,36px);margin:18px 0}
+p{font-size:18px;line-height:1.7}
+button{
+font-family:inherit;
+font-size:22px;
+font-weight:bold;
+color:#34485a;
+background:white;
+border:2px solid #cbdde5;
+border-radius:18px;
+padding:18px;
+cursor:pointer;
+min-height:60px;
+touch-action:manipulation;
+}
+button:active{transform:scale(.97)}
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:14px;
+}
+.face{font-size:clamp(40px,8vw,76px);display:block}
+.faceName{font-size:18px;display:block;margin-top:8px}
+.words{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:14px;
+}
+.wordRow{display:flex;gap:6px}
+.wordRow button:first-child{flex:1}
+.sound{font-size:20px;padding:10px}
+.nav{display:flex;justify-content:center;gap:12px;margin-top:28px;flex-wrap:wrap}
+.nav button{font-size:17px;padding:12px 22px}
+.primary{background:#cde9df;border-color:#8bc4b0}
+.thermoArea{display:flex;justify-content:center;align-items:center;gap:24px}
+.thermometer{
+width:65px;height:280px;
+border:5px solid #819aaa;
+border-radius:40px;
+background:white;
+position:relative;
+overflow:hidden;
+}
+.fill{
+position:absolute;
+bottom:0;left:0;right:0;
+background:linear-gradient(#f3a46c,#ed796b);
+transition:height .3s;
+}
+.levels{display:flex;flex-direction:column;gap:9px}
+.levels button{font-size:20px;padding:12px 20px}
+.selected{background:#ffdfbd;border-color:#df9959}
+.result{
+background:white;
+padding:25px;
+border-radius:24px;
+margin:20px auto;
+}
+.bigWord{font-size:clamp(30px,6vw,48px);font-weight:bold}
+.progress{display:flex;gap:6px;justify-content:center;margin:15px 0}
+.progress span{height:7px;width:45px;background:#d3dfe5;border-radius:5px}
+.progress .active{background:#72b8a6}
+@media(max-width:500px){
+main{padding:14px}
+.grid{gap:8px}
+.grid button{padding:12px 5px}
+.faceName{font-size:14px}
+.words{grid-template-columns:1fr}
+.thermoArea{gap:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>🌈 あおぞら教室　きもちナビ</header>
+<div id="app"></div>
+</main>
+<script>
+const feelings=[
+{
+face:"😊",color:"#fff3cc",
+name:["うれしい","うれしい","喜び"],
+words:[
+["うれしい","たのしい","しあわせ","にこにこ","るんるん","わくわく","うきうき","たのしみ"],
+["うれしい","楽しい","幸せ","満足","わくわく","待ち遠しい","誇らしい","達成感"],
+["喜び","幸福感","満足感","充実感","達成感","感動","感激","期待","誇らしい","前向き"]
+]},
+{
+face:"😢",color:"#e0ecff",
+name:["かなしい","悲しい","悲しみ"],
+words:[
+["かなしい","さみしい","つらい","しょんぼり","がっかり"],
+["悲しい","寂しい","残念","がっかり","落ち込む","切ない","心細い"],
+["悲しい","寂しい","落胆","失望","孤独感","喪失感","虚しい","切ない","やるせない"]
+]},
+{
+face:"😠",color:"#ffe1dc",
+name:["おこっている","怒り","怒り・不満"],
+words:[
+["いらいら","むかむか","ぷんぷん","おこっている","くやしい"],
+["いらいら","腹が立つ","むしゃくしゃ","不満","悔しい","納得できない"],
+["怒り","苛立ち","憤り","不満","不快感","悔しい","理不尽に感じる","納得がいかない"]
+]},
+{
+face:"😟",color:"#eee4ff",
+name:["しんぱい","心配","不安・緊張"],
+words:[
+["しんぱい","こわい","どきどき","びくびく","はらはら","そわそわ"],
+["心配","不安","緊張","怖い","そわそわ","焦る","自信がない"],
+["不安","緊張","焦り","恐怖","プレッシャー","気が重い","気がかり","自信がない"]
+]},
+{
+face:"😌",color:"#def2e4",
+name:["おちついている","落ち着いている","安心・安定"],
+words:[
+["あんしん","ほっとする","のんびり","すっきり","ほっこり"],
+["安心","ほっとする","落ち着いている","穏やか","気楽","すっきり"],
+["安心感","安堵","解放感","穏やか","リラックス","気持ちに余裕がある","清々しい"]
+]},
+{
+face:"😴",color:"#e6eaf2",
+name:["つかれている","疲れている","疲れ・無気力"],
+words:[
+["つかれた","ねむい","だるい","しんどい","やるきがでない"],
+["疲れた","眠い","だるい","面倒くさい","気が乗らない","やる気が出ない"],
+["疲労感","無気力","脱力感","気疲れ","憂うつ","気が乗らない","しんどい"]
+]},
+{
+face:"😳",color:"#ffe9d6",
+name:["びっくり","驚き・戸惑い","驚き・戸惑い"],
+words:[
+["びっくり","はずかしい","こまった","どうしよう"],
+["びっくり","恥ずかしい","戸惑う","困った","気まずい","照れくさい"],
+["驚き","困惑","動揺","戸惑い","気まずさ","恥ずかしさ","引け目を感じる"]
+]},
+{
+face:"😶",color:"#e8e1ef",
+name:["もやもや","もやもや","複雑な気持ち"],
+words:[
+["もやもや","なんとなくいや","まよっている","うらやましい","よくわからない"],
+["もやもや","うらやましい","迷っている","申し訳ない","複雑な気持ち"],
+["葛藤","迷い","違和感","後悔","心残り","嫉妬","劣等感","疎外感","罪悪感","複雑な心境"]
+]},
+{
+face:"😐",color:"#f0f0e5",
+name:["ふつう","普通","いつも通り"],
+words:[
+["ふつう","いつもどおり","とくになし","たいくつ","ぼーっとする"],
+["普通","いつも通り","特に何もない","退屈","ぼんやり"],
+["いつも通り","平常心","特に何も感じない","退屈","ぼんやりしている"]
+]}
+];
+let grade=0;
+let stage=0;
+let group=0;
+let word="";
+let level=0;
+const strength=["","ちょっと","すこし","まあまあ","かなり","ものすごく"];
+const app=document.getElementById("app");
+function speak(text){
+if(!("speechSynthesis" in window))return;
+speechSynthesis.cancel();
+const voice=new SpeechSynthesisUtterance(text);
+voice.lang="ja-JP";
+voice.rate=.85;
+speechSynthesis.speak(voice);
+}
+function reset(){
+stage=0;word="";level=0;render();
+}
+function goBack(){
+if(stage>0)stage--;
+render();
+}
+function chooseGrade(n){
+grade=n;stage=1;render();
+}
+function chooseFace(n){
+group=n;stage=2;render();
+}
+function chooseWord(w){
+word=w;level=0;stage=3;render();
+}
+function chooseLevel(n){
+level=n;render();
+}
+function finish(){
+if(level>0){stage=4;render();}
+}
+function render(){
+let html="";
+if(stage>0){
+html+='<div class="progress">';
+for(let i=1;i<=4;i++){
+html+='<span class="'+(i<=stage?'active':'')+'"></span>';
+}
+html+='</div>';
+}
+if(stage===0){
+html+='<h1>きもちナビ</h1><p>ことばの レベルを えらんでね</p>';
+html+='<div class="grid">';
+["🌱 低学年","🌿 中学年","🌳 高学年"].forEach((g,i)=>{
+html+='<button onclick="chooseGrade('+i+')">'+g+'</button>';
+});
+html+='</div>';
+}
+if(stage===1){
+html+='<h1>きょうの きぶんは？</h1><p>いまの きもちに ちかい かおを えらんでね</p><div class="grid">';
+feelings.forEach((f,i)=>{
+html+='<button style="background:'+f.color+'" onclick="chooseFace('+i+')"><span class="face">'+f.face+'</span><span class="faceName">'+f.name[grade]+'</span></button>';
+});
+html+='</div>';
+}
+if(stage===2){
+let f=feelings[group];
+html+='<span class="face">'+f.face+'</span><h1>どんな きもちかな？</h1><div class="words">';
+f.words[grade].forEach(w=>{
+html+='<div class="wordRow"><button style="background:'+f.color+'" onclick="chooseWord(\''+w+'\')">'+w+'</button><button class="sound" aria-label="読み上げ" onclick="speak(\''+w+'\')">🔊</button></div>';
+});
+html+='</div><div class="nav"><button onclick="chooseWord(\'ことばにできない\')">ぴったりの ことばが ない</button></div>';
+}
+if(stage===3){
+html+='<span class="face">'+feelings[group].face+'</span><h1>どれくらい「'+word+'」？</h1>';
+html+='<div class="thermoArea"><div class="thermometer"><div class="fill" style="height:'+(level*20)+'%"></div></div><div class="levels">';
+for(let n=5;n>=1;n--){
+html+='<button class="'+(level===n?'selected':'')+'" onclick="chooseLevel('+n+')">'+n+'　'+strength[n]+'</button>';
+}
+html+='</div></div>';
+if(level>0)html+='<div class="nav"><button class="primary" onclick="finish()">つぎへ</button></div>';
+}
+if(stage===4){
+html+='<h1>きょうの わたしの きもち</h1><div class="result" style="background:'+feelings[group].color+'"><span class="face">'+feelings[group].face+'</span><p>'+strength[level]+'</p><div class="bigWord">'+word+'</div><p>きもちの つよさ：'+level+' / 5</p><button onclick="speak(\''+strength[level]+' '+word+'\')">🔊 よみあげる</button></div><h1>どうして そう おもったの？</h1><p>せんせいに おはなししてみよう。<br>わからないときは、わからないでも いいよ。</p><button class="primary" onclick="reset()">おしまい</button>';
+}
+if(stage>0){
+html+='<div class="nav"><button onclick="goBack()">← もどる</button><button onclick="reset()">⌂ はじめにもどる</button></div>';
+}
+app.innerHTML=html;
+}
+render();
+</script>
+</body>
+</html>
